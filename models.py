@@ -2,7 +2,7 @@ from sqlalchemy import create_engine, Column, String, Integer, Boolean, Float, F
 from sqlalchemy.orm import declarative_base
 
 # Criar Base de dados
-db = create_engine('sqlite:///database/banco.db')
+db = create_engine('postgresql://postgres:123123@localhost:5432/postgres')
 
 # Criar Banco de dados
 Base = declarative_base()
@@ -10,8 +10,8 @@ Base = declarative_base()
 # Criar Classes/Tabelas do banco
 
 # Tabela Usuario
-class Usuario(Base):
-    __tablename__ = "usuarios"
+class User(Base):
+    __tablename__ = "users"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
     nome = Column("nome", String, nullable=False)
@@ -29,8 +29,8 @@ class Usuario(Base):
 
 
 # Tabela Pedido
-class Pedido(Base):
-    __tablename__ = "pedidos"
+class Order(Base):
+    __tablename__ = "orders"
 
     # STATUS_PEDIDOS = (
     #     ("PENDENTE", "PENDENTE"),
@@ -40,7 +40,7 @@ class Pedido(Base):
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
     status = Column("status", String, nullable=False, default="PENDENTE")
-    usuario = Column("usuario", Integer, ForeignKey('usuarios.id'), nullable=False)
+    usuario = Column("usuario", Integer, ForeignKey('users.id'), nullable=False)
     preco = Column("preco", Float, nullable=False)
     itens = ...
 
@@ -51,22 +51,18 @@ class Pedido(Base):
 
 
 # Tabela ItensPedido
-class ItemPendido(Base):
-    __tablename__ = "itens_pedido"
+class ItemOrder(Base):
+    __tablename__ = "items_order"
 
     id = Column("id", Integer, primary_key=True, autoincrement=True)
     quantidade = Column("quantidade", Integer)
     sabor = Column("sabor", String, nullable=False)
     tamanho = Column("tamanho", String)
     preco_unitario = Column("preco_unitario", Float, nullable=False)
-    pedido = Column("pedido", Integer, ForeignKey('pedidos.id'), nullable=False)
+    pedido = Column("pedido", Integer, ForeignKey('orders.id'), nullable=False)
 
     def __init__(self, quantidade, sabor, tamanho, pedido):
         self.quantidade = quantidade
         self.sabor = sabor
         self.tamanho = tamanho
         self.pedido = pedido
-
-
-#
-

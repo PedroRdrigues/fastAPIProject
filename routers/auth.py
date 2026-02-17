@@ -1,8 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
-from models import Usuario
-from dependencies import addSession
+from fastapi.security import OAuth2PasswordRequestForm
+from models import User
+from sqlalchemy.orm import Session
+from dependencies import add_session, verify_token
 from main import bcrypt_context
-from schemas import UserSchema
+from schemas import UserSchema, LoginSchema
+from utils.auth import get_token, authenticated_user
+from datetime import timedelta
 
 auth_router = APIRouter(prefix='/auth', tags=['auth'])
 
@@ -16,19 +20,55 @@ async def auth():
         'authenticated': False
     }
 
-
 @auth_router.post('/singup')
-async def singup(userschema: UserSchema, session=Depends(addSession)):
-    usuario = session.query(Usuario).filter(Usuario.email == userschema.email).first()
+async def singup(user_schema: UserSchema, session: Session=Depends(add_session)):
+    usuario = session.query(User).filter(User.email == user_schema.email).first()
     if usuario:
         raise HTTPException(status_code=400, detail='Usuário ja cadastrado')
     else:
-        encryptedPassword = bcrypt_context.hash(userschema.password)
-        newUsuario = Usuario(
-            nome=userschema.name, email=userschema.email, senha=encryptedPassword,
-            ativo=userschema.ativo, admin=userschema.admin
+        encrypted_password = bcrypt_context.hash(user_schema.password)
+        new_usuario = User(
+            nome=user_schema.name, email=user_schema.email, senha=encrypted_password,
+            ativo=user_schema.ativo, admin=user_schema.admin
         )
-        session.add(newUsuario)
+        session.add(new_usuario)
         session.commit()
 
-        return {'message': f'Usuário Cadastrado com sucesso {userschema.email}'}
+        return {'message': f'Usuário Cadastrado com sucesso {user_schema.email}'}
+
+@auth_router.post("/login")
+async def login(login_schema: LoginSchema, session: Session=Depends(add_session)):
+    usuario = authenticated_user(login_schema.email, login_schema.password, session)
+    if not usuario:
+        raise HTTPException(status_code=400, detail="Usuário não cadastrado ou credenciais inválidas")
+    else:
+        access_token = get_token(usuario.id)
+        refresh_token = get_token(usuario.id, token_duration=timedelta(days=7))
+        return {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer"
+        }
+
+@auth_router.post("/login-form")
+async def login_form(form_data: OAuth2PasswordRequestForm=Depends(), session: Session=Depends(add_session)):
+    usuario = authenticated_user(form_data.username, form_data.password, session)
+    if not usuario:
+        raise HTTPException(status_code=400, detail="Usuário não cadastrado ou credenciais inválidas")
+    else:
+        access_token = get_token(usuario.id)
+        return {
+            "access_token": access_token,
+            "token_type": "bearer"
+        }
+
+@auth_router.get('/refresh')
+async def use_refresh_token(usuario:User=Depends(verify_token)):
+    access_token = get_token(usuario.id)
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
+
+
