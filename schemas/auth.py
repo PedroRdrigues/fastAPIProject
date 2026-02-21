@@ -6,18 +6,10 @@ class UserSchema(BaseModel):
     email: str
     password: str
     ativo: Optional[bool]
-    admin: Optional[bool]
+    admin: Optional[bool] = False
 
     class Config:
         from_attributes = True
-
-
-class OrderSchema(BaseModel):
-    usuario: int
-
-    class Config:
-        from_attributes = True
-
 
 class LoginSchema(BaseModel):
     email: str

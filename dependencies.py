@@ -1,6 +1,6 @@
 from fastapi import Depends, HTTPException
 from models import db, User
-from main import SECRET_KEY, ALGORITHM, oauth2_schema
+from security import SECRET_KEY, ALGORITHM, oauth2_schema
 from sqlalchemy.orm import sessionmaker, Session
 from jose import jwt, JWTError
 
